@@ -36,4 +36,4 @@ add_filter( 'wpsimplesaml_attribute_mapping', function(){
 ```
 - Now you can start testing using the sample _static_ users provided by the [docker image](https://hub.docker.com/r/kristophjunge/test-saml-idp/)
 
-**Note**: The docker command in the example removes the image automatically once the container is removed, as no state needs to be preserved, you just need to stop the container after your finished, for the sake of your battery, using `docker stop testsamlidp_idp`.
+**Note**: The docker command in the example removes the image automatically once the container is removed, as no state needs to be preserved, you just need to stop the container after you're finished, for the sake of your battery, using `docker stop testsamlidp_idp`.
