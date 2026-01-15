@@ -1,25 +1,39 @@
-## Testing locally
+Getting an SSO integration set up can be difficult, and it can be hard to work out where problems are occurring, especially when working on the SSO integration code itself.
 
-Usually SSO systems are managed by external entities to the development team, and most times - at least in my experience - it has been a daunting experience asking for configuration changes back and forth to be able to test the SSO implementation, specially because SSO SPs ( service providers, which is our site in this case ) require a single URL to redirect to after authentication succeeds.
+Often, SSO systems are managed by external entities to the development team, and it can be a daunting experience asking for configuration changes back and forth.
 
-Here is where kristophjunge's [test-saml-idp](https://hub.docker.com/r/kristophjunge/test-saml-idp/) docker image comes to relieve some of the pressure, enabling you to test the SSO process with minimal changes required.
+This testing process uses a local Docker image ([kenchan0130/simplesamlphp](https://hub.docker.com/r/kenchan0130/simplesamlphp)) powered by SimpleSAMLphp to provide a local IdP for testing.
 
-### Steps:
-#### First we run the docker image, and pass some parameters to introduce our site's SP
+(This process previously used [kristophjunge/test-saml-idp](https://hub.docker.com/r/kristophjunge/test-saml-idp/), however this is no longer updated, and is not compatible with ARM-based architectures such as modern macOS devices.)
+
+## Steps
+### Run the container
+
+First we run the Docker image, and pass some parameters to introduce our site's SP:
 
 ```
 docker run --name=testsamlidp_idp \
 -p 8080:8080 \
--p 8443:8443 \
--e SIMPLESAMLPHP_SP_ENTITY_ID=http://mysite.local \
+-e SIMPLESAMLPHP_SP_ENTITY_ID=http://mysite.local/ \
 -e SIMPLESAMLPHP_SP_ASSERTION_CONSUMER_SERVICE=http://mysite.local/sso/verify \
 -e SIMPLESAMLPHP_SP_SINGLE_LOGOUT_SERVICE=http://mysite.local/sso/logout \
--d --rm kristophjunge/test-saml-idp
+-d --rm kenchan0130/simplesamlphp
 ```
 
-#### Second we need to configure the plugin, using filters below, to use the new IdP configuration
-- In order to do that, we need to copy the IdP metadata XML from our dockerized IdP, which should live at http://localhost:8080/simplesaml/saml2/idp/metadata.php?output=xml ( if you used the example above ), and save it locally where our site can read it. Let's assume it is under `ABSPATH . '/.private/sso/test.idp.xml'`.
-- Create a new integration plugin / edit functions.php, and filter the plugin configuration as follows:
+**Important:** The entity ID must have the trailing `/`, otherwise you'll get a "Unable to locate metadata" error.
+
+### Download the metadata file
+
+We need to configure the plugin to use the new IdP configuration. To start this process, download the metadata XML to configure with.
+
+The metadata XML can be downloaded from http://localhost:8080/simplesaml/saml2/idp/metadata.php?output=xml (assuming the port configuration as above).
+
+Download this file, and save it locally where our site can read it - such as `ABSPATH . '/.private/sso/test.idp.xml'`.
+
+### Configure wp-simple-saml
+
+Create a new integration plugin (or edit `functions.php`), and filter the plugin configuration as follows:
+
 ```
 // SAML metadata XML file path
 add_filter( 'wpsimplesaml_idp_metadata_xml', function(){
@@ -34,6 +48,14 @@ add_filter( 'wpsimplesaml_attribute_mapping', function(){
 	];
 } );
 ```
-- Now you can start testing using the sample _static_ users provided by the [docker image](https://hub.docker.com/r/kristophjunge/test-saml-idp/)
 
-**Note**: The docker command in the example removes the image automatically once the container is removed, as no state needs to be preserved, you just need to stop the container after you're finished, for the sake of your battery, using `docker stop testsamlidp_idp`.
+Now you can start testing using the sample _static_ users provided by the [Docker image](https://hub.docker.com/r/kenchan0130/simplesamlphp):
+
+* `user1` / `password`
+* `user2` / `password`
+
+### Done? Clean up.
+
+The docker command in the example removes the image automatically once the container is removed, as no state needs to be preserved.
+
+To clean it up, stop the container after you're finished, using `docker stop testsamlidp_idp`
